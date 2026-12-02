@@ -140,3 +140,48 @@ export const logout = async (req, res) => {
     }
 }
 
+//Function to send the verification OTP
+export const sendVerifyOtp = async (req, res) => {
+
+    try {
+        //Get the user Id to verify the user using their email.
+        const userId = req.userId;
+        //Find the user in the database
+        const user = await userModel.findById(userId);
+        //Now if the account is verified,
+        if(user.isAccountVerified){
+            return res.json({success: false, message: "Account Already Verified"});
+        }
+        //If account is not yet verified, add the script to generate an otp and send to user email
+        const otp = String(Math.floor(100000 + Math.random() * 900000));
+        //Now save this otp to the database for this user
+        user.verifyOtp = otp;
+        user.verifyOtpExpireAt = Date.now() + 24 * 60 * 60 * 1000;
+
+        await user.save();
+        //After updating and saving the user, we will then send the otp to the user's email
+
+        const mailOption = {
+            from: process.env.SENDER_EMAIL,
+            to: user.email,
+            subject: "Account verification OTP",
+            text: `Your OTP is ${otp}. Verify your account using this OTP.`
+        }
+        await transpoter.sendMail(mailOption);
+
+        res.json({success: true, message: "Verification email sent successfully"});
+
+    } catch (error) {
+        return res.json({success: false, message: error.message});            
+    }
+}
+
+//The create a function to verify the email by entering the otp sent to his email
+//Send the email verification otp
+export const verifyEmail = async (req, res) => {
+    try {
+        
+    } catch (error) {
+        return res.json({success: false, message: error.message});
+    }
+}
