@@ -179,7 +179,35 @@ export const sendVerifyOtp = async (req, res) => {
 //The create a function to verify the email by entering the otp sent to his email
 //Send the email verification otp
 export const verifyEmail = async (req, res) => {
+    const userId = req.userId;
+    const {otp} = req.body || {};
+
+    if(!userId || !otp){
+        return res.json({success: false, message: "Missing Details"});
+    }
+
     try {
+        const user = await userModel.findById(userId);
+        if(!user){
+            return res.json({success: false, message: "User Not Found"});
+        }
+        //If user is available now check if otp is available or correct
+        if(user.verifyOtp === '' || user.verifyOtp !== otp){
+            return res.json({success: false, message: "Invalid OTP"});
+        }
+        //If OTP is correct now check if it has expired.
+        if(user.verifyOtpExpireAt < Date.now()){
+            return res.json({success: false, message: "OTP Expired"});
+        }
+        //If OTP is not expired then verify the user
+        user.isAccountVerified = true;
+        user.verifyOtp = '';
+        user.verifyOtpExpireAt = 0;
+
+        //Now save the updated user
+        await user.save();
+        return res.json({success: true, message: "Email verified successfully"});
+
         
     } catch (error) {
         return res.json({success: false, message: error.message});
