@@ -2,6 +2,7 @@ import userModel from "../models/userModel.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import transpoter from "../config/nodemailer.js";
+import crypto from "node:crypto";
 
 //We first need to register our user in the database
 export const register = async (req, res) => {
@@ -219,6 +220,34 @@ export const isAuthenticated = async(req, res) => {
     try {
         
         return res.json({success: true});
+
+    } catch (error) {
+        return res.json({success: false, message: error.message});
+    }
+}
+
+//Create a controller function to send a password reset otp
+export const sendResetOtp = async(req, res) => {
+    const userId = req.userId;
+    try {
+        const user = await userModel.findById(userId);
+        if(!user){
+            return res.json({success: false, message: "User Not Found"})
+        }    
+        //If user exists    
+        const otp = String(crypto.randomInt(100000, 1000000));
+        //save the otp in the database
+        user.resetOtp = otp;
+        
+        const mailOption = {
+            from: process.env.SENDER_EMAIL,
+            to: user.email,
+            subject: "Password Reset OTP",
+            text: `Your password reset otp is ${otp}. Use it to reset your password`
+        }
+        transpoter.sendMail(mailOption);
+        
+        await user.save();
 
     } catch (error) {
         return res.json({success: false, message: error.message});
